@@ -1,0 +1,30 @@
+LES FLAMANTS — VERSION SANS NETLIFY FORMS
+
+FICHIERS
+- index.html : le site
+- netlify/functions/api.mjs : connexion, déclarations et lecture admin
+- netlify.toml : configuration Netlify
+- package.json : dépendance de stockage Netlify Blobs
+
+MISE EN LIGNE
+1. Dézippe l'archive.
+2. Mets TOUS les fichiers et dossiers dans un dépôt GitHub en gardant exactement leur structure.
+3. Sur Netlify : Add new project > Import an existing project > GitHub.
+4. Choisis le dépôt et déploie. Laisse le répertoire de publication à la valeur indiquée par netlify.toml (racine du dépôt).
+5. Après le déploiement, ouvre l'adresse Netlify du site.
+
+IDENTIFIANTS
+Admin : FLAMANT76
+Membres :
+LF-83KX29
+LF-7QPM46
+LF-92ZT51
+LF-4NWD78
+LF-65RJ13
+
+IMPORTANT
+- Aucun formulaire Netlify Forms, aucune configuration Supabase.
+- Les déclarations sont stockées côté serveur avec Netlify Blobs et apparaissent dans l'onglet Admin.
+- Cette version doit être déployée depuis un dépôt Git connecté à Netlify pour que la fonction serveur soit publiée.
+- Les identifiants seuls ne constituent pas une authentification sécurisée : toute personne connaissant un ID membre peut déclarer à sa place. Pour un vrai usage public, il faut ajouter une authentification plus forte.
+- Le code est fourni prêt à déployer, mais le fonctionnement dépend de la bonne publication de la fonction et de la disponibilité de Netlify Blobs sur le site.

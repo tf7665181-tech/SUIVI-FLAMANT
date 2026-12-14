@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LES FLAMANTS | Suivi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d12;color:#f4f6f8;font-family:Arial,sans-serif;min-height:100vh}
+main{width:min(920px,92%);margin:38px auto}.brand{color:#ff6b35;font-weight:900;letter-spacing:3px;font-size:13px}
+h1{font-size:30px;margin:9px 0 6px}.muted{color:#9ba6b2}.panel{background:#121a23;border:1px solid #263341;border-radius:16px;padding:22px;margin-top:22px}
+input,textarea,button{width:100%;padding:14px;border-radius:10px;border:1px solid #344454;background:#0b1118;color:white;font-size:16px;margin-top:10px}
+button{background:#ff6b35;border:0;color:#111;font-weight:800;cursor:pointer}button.secondary{background:#263341;color:#fff}
+.hidden{display:none}.row{display:flex;gap:10px;align-items:center}.row button{width:auto;white-space:nowrap}
+.msg{margin-top:12px;color:#ffb08e}.item{border-top:1px solid #293744;padding:14px 0}.item:first-child{border:0}
+small{color:#9ba6b2}.tag{display:inline-block;background:#243342;padding:5px 8px;border-radius:7px;color:#ffb08e;font-size:12px}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #293744;vertical-align:top}th{color:#ffb08e;font-size:13px}
+@media(max-width:600px){main{margin:24px auto}.panel{padding:16px;overflow-x:auto}h1{font-size:25px}table{min-width:560px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="brand">🦩 LES FLAMANTS</div>
+ <h1>Suivi des activités</h1>
+ <p class="muted">Espace membres et administration</p>
+
+ <section id="login" class="panel">
+  <h2>Connexion</h2>
+  <p class="muted">Entre ton identifiant membre ou administrateur.</p>
+  <input id="identifiant" placeholder="Ton ID" autocomplete="off">
+  <button id="connect">Se connecter</button>
+  <p id="loginMsg" class="msg"></p>
+ </section>
+
+ <section id="member" class="panel hidden">
+  <div class="row"><div style="flex:1"><span class="tag">ESPACE MEMBRE</span><h2 id="memberTitle">Déclaration</h2></div><button class="secondary" id="logoutMember">Déconnexion</button></div>
+  <label>Activité effectuée</label>
+  <textarea id="activity" rows="4" placeholder="Décris ton activité..."></textarea>
+  <label>Quantité / montant (facultatif)</label>
+  <input id="quantity" placeholder="Ex. : 3 pochons, 500 €...">
+  <button id="send">Envoyer la déclaration</button>
+  <p id="memberMsg" class="msg"></p>
+ </section>
+
+ <section id="admin" class="panel hidden">
+  <div class="row"><div style="flex:1"><span class="tag">ADMINISTRATION</span><h2>Déclarations des membres</h2></div><button class="secondary" id="logoutAdmin">Déconnexion</button></div>
+  <div class="row"><button id="refresh">Actualiser</button><button class="secondary" id="export">Exporter CSV</button></div>
+  <p id="adminMsg" class="msg"></p>
+  <div id="declarations"></div>
+ </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let current = null, allDeclarations = [];
+async function api(action, data={}) {
+  const r = await fetch('/api', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
+  const j = await r.json().catch(()=>({error:'Réponse serveur invalide'}));
+  if(!r.ok || j.error) throw new Error(j.error || 'Erreur serveur');
+  return j;
+}
+function show(id){['login','member','admin'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
+function logout(){current=null;show('login');$('identifiant').value='';}
+$('connect').onclick=async()=>{
+ const id=$('identifiant').value.trim(); $('loginMsg').textContent='Connexion...';
+ try{
+  const result=await api('login',{id}); current=result;
+  if(result.role==='admin'){show('admin');await loadAdmin();}
+  else{show('member');$('memberTitle').textContent='Bonjour, '+result.member;}
+  $('loginMsg').textContent='';
+ }catch(e){$('loginMsg').textContent=e.message;}
+};
+$('logoutMember').onclick=logout;$('logoutAdmin').onclick=logout;
+$('send').onclick=async()=>{
+ const activity=$('activity').value.trim(), quantity=$('quantity').value.trim();
+ if(!activity){$('memberMsg').textContent='Décris ton activité avant d’envoyer.';return;}
+ $('send').disabled=true;$('memberMsg').textContent='Envoi...';
+ try{await api('declare',{id:current.id,activity,quantity});$('activity').value='';$('quantity').value='';$('memberMsg').textContent='Déclaration enregistrée.';}
+ catch(e){$('memberMsg').textContent=e.message;}
+ finally{$('send').disabled=false;}
+};
+async function loadAdmin(){
+ $('adminMsg').textContent='Chargement...';
+ try{
+  const result=await api('list',{id:current.id});allDeclarations=result.declarations;
+  if(!allDeclarations.length){$('declarations').innerHTML='<p class="muted">Aucune déclaration pour le moment.</p>';}
+  else{
+   $('declarations').innerHTML='<table><thead><tr><th>Membre</th><th>Activité</th><th>Quantité / montant</th><th>Date</th></tr></thead><tbody>'+
+    allDeclarations.map(d=>'<tr><td>'+esc(d.member)+'</td><td>'+esc(d.activity)+'</td><td>'+esc(d.quantity||'—')+'</td><td>'+esc(new Date(d.createdAt).toLocaleString('fr-FR'))+'</td></tr>').join('')+
+    '</tbody></table>';
+  }
+  $('adminMsg').textContent=allDeclarations.length+' déclaration(s).';
+ }catch(e){$('adminMsg').textContent=e.message;}
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('refresh').onclick=loadAdmin;
+$('export').onclick=()=>{
+ const rows=[['Membre','Activité','Quantité / montant','Date'],...allDeclarations.map(d=>[d.member,d.activity,d.quantity||'',new Date(d.createdAt).toLocaleString('fr-FR')])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='declarations-les-flamants.csv';a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
